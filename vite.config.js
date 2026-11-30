@@ -18,6 +18,14 @@ export default defineConfig({
   plugins: [
     react(),
     {
+      name: 'apresentacao-do-curso-pfa',
+      transformIndexHtml(html) {
+        return html
+          .replace('"image":"/curso-introducao-pfa.webp"', '"image":"/curso-introducao-pfa.webp","video":"/curso-introducao-pfa.mp4"')
+          .replace("item.category==='apostilas'?'da apostila':'do livro'", "{apostilas:'da apostila',cursos:'do curso',livros:'do livro'}[item.category]")
+      },
+    },
+    {
       name: 'aulas-gravadas',
       transformIndexHtml(html) {
         const catalog = 'let catalog=load(STORAGE.course,null);'
