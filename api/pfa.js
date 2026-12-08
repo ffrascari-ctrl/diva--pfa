@@ -54,9 +54,13 @@ export default async function handler(req,res){
  const action=String(req.query.action||'');
  if(req.method==='GET'&&action==='status')return res.status(200).json({ok:true,enabled:true});
  if(req.method==='GET'&&action==='me')return res.status(200).json({ok:true,admin:authenticated(req)});
- if(req.method!=='POST'&&!(req.method==='GET'&&action==='students'))return fail(res,405,'Operação não permitida');
+ if(req.method!=='POST'&&!(req.method==='GET'&&['students','studentCount'].includes(action)))return fail(res,405,'Operação não permitida');
  if(req.method==='POST'&&!sameOrigin(req))return fail(res,403,'Origem não autorizada');
  try{
+  if(req.method==='GET'&&action==='studentCount'){
+   const total=await redis(['ZCARD','pfa:students']);
+   return res.status(200).json({total});
+  }
   if(action==='login'){
    if(!await limit('login',fingerprint(req),8))return fail(res,429,'Muitas tentativas. Tente novamente mais tarde.');
    const {password}=bodyFrom(req);
