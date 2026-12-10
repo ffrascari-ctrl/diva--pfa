@@ -47,6 +47,22 @@ function passwordMatches(input){
  return candidate.length===actual.length&&crypto.timingSafeEqual(candidate,actual);
 }
 function bodyFrom(req){return typeof req.body==='string'?JSON.parse(req.body):req.body||{}}
+// Preserve the first registration and its source even when submissions overlap.
+const saveSignup=`
+ local changes=cjson.decode(ARGV[1])
+ local stored=redis.call('GET',KEYS[1])
+ local record={}
+ if stored then
+  record=cjson.decode(stored)
+ else
+  record.createdAt=changes.updatedAt
+  if ARGV[2]~='' then record.signupSource=ARGV[2] end
+ end
+ for field,value in pairs(changes) do record[field]=value end
+ redis.call('SET',KEYS[1],cjson.encode(record))
+ redis.call('ZADD',KEYS[2],ARGV[3],record.id)
+ return 1
+`;
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store, private');
  res.setHeader('X-Content-Type-Options','nosniff');
@@ -79,14 +95,13 @@ export default async function handler(req,res){
    if(name.length<2||name.length>100||!/^\+?[0-9 ()-]{8,22}$/.test(phone)||email.length>160||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail(res,400,'Confira nome, WhatsApp e e-mail');
    if(typeof b.consent!=='boolean')return fail(res,400,'Consentimento inválido');
    const id=crypto.createHmac('sha256',process.env.PFA_SESSION_SECRET).update(email).digest('hex');
-   const existing=await redis(['GET','pfa:student:'+id]);
-   const createdAt=existing?JSON.parse(existing).createdAt:new Date().toISOString();
-   const previous=existing?JSON.parse(existing):{};
    if(b.emailMarketing!==undefined&&typeof b.emailMarketing!=='boolean')return fail(res,400,'Consentimento de e-mail inválido');
+   const time=new Date();
+   const timestamp=time.toISOString();
    const emailMarketing=b.emailMarketing===true;
-   const record={...previous,id,name,phone,email,consent:b.consent,emailMarketing,emailMarketingConsentAt:emailMarketing?new Date().toISOString():null,createdAt,updatedAt:new Date().toISOString()};
-   await redis(['SET','pfa:student:'+id,JSON.stringify(record)]);
-   await redis(['ZADD','pfa:students',Date.now(),id]);
+   const changes={id,name,phone,email,consent:b.consent,emailMarketing,emailMarketingConsentAt:emailMarketing?timestamp:null,updatedAt:timestamp};
+   const source=b.signupSource==='instagram-b'?'instagram-b':'';
+   await redis(['EVAL',saveSignup,2,'pfa:student:'+id,'pfa:students',JSON.stringify(changes),source,time.getTime()]);
    return res.status(200).json({ok:true,message:'Inscrição recebida'});
   }
   if(!authenticated(req))return fail(res,401,'Acesso exclusivo do administrador');
