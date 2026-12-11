@@ -1007,22 +1007,37 @@ render();
 .pfa-welcome-card h2{font:normal 30px/1.1 Georgia,serif;color:#12313d;margin:0 0 10px}
 .pfa-welcome-card p{font-size:13px;line-height:1.5}
 .pfa-welcome-card .btn{width:100%}
+.pfa-welcome [hidden]{display:none!important}
+#pfaCampaignIntro img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:12px;margin-bottom:16px}
+#pfaCampaignIntro p{font-size:16px;line-height:1.45;margin:0 0 16px}
+#pfaCampaignIntro .kicker{display:block;margin-bottom:7px}
+#pfaSignupError{color:#813821}
 .pfa-welcome-note{color:#61757a}
 .pfa-welcome-card .pfa-welcome-skip{margin-top:10px;border:0;background:transparent;padding:10px;width:100%;color:#235c60}
 </style>
 <div class="pfa-welcome" id="pfaWelcome" role="dialog" aria-modal="true" aria-labelledby="pfaWelcomeTitle" hidden>
   <div class="pfa-welcome-card">
+    <section id="pfaCampaignIntro" hidden>
+      <img src="/capa-aula-perdao.jpg" loading="lazy" width="480" height="270" alt="">
+      <span class="kicker">Aula gratuita · Divã PFA</span>
+      <h2 id="pfaCampaignTitle">Por que é tão difícil nos perdoar?</h2>
+      <p>Por que um erro ainda dói mesmo depois de pedirmos perdão? Uma aula de Fernando Frascari sobre a culpa e a imagem que temos de nós mesmos.</p>
+      <button id="pfaCampaignSignup" class="btn primary" type="button">Quero me inscrever para assistir</button>
+    </section>
+    <div id="pfaSignupIntro">
     <h2 id="pfaWelcomeTitle">Bem-vindo ao Divã PFA</h2>
-    <p>Curso gratuito de Psicanálise da Formação Afetiva. Você pode registrar seus dados e, se desejar, receber avisos quando o sistema de inscrições estiver disponível.</p>
-    <p class="pfa-welcome-note"><strong>Importante:</strong> a inscrição será enviada à equipe somente quando o cadastro seguro estiver ativo. Caso contrário, você poderá prosseguir gratuitamente.</p>
+    <p>As aulas de Psicanálise da Formação Afetiva são gratuitas. Cadastre-se para fazer parte da comunidade do Divã PFA.</p>
+    <p class="pfa-welcome-note">Receber avisos ou ofertas é opcional.</p>
+    </div>
     <form class="pfa-signup-form" id="pfaWelcomeForm">
       <label>Nome<input name="name" maxlength="100" autocomplete="name" required></label>
       <label>WhatsApp<input name="phone" type="tel" maxlength="22" autocomplete="tel" required></label>
       <label>E-mail<input name="email" type="email" maxlength="160" autocomplete="email" required></label>
-      <label class="pfa-signup-consent"><input name="consent" type="checkbox"> Autorizo receber comunicações do Divã PFA pelo WhatsApp e e-mail, quando esse serviço for disponibilizado.</label>
+      <label class="pfa-signup-consent"><input name="consent" type="checkbox"> Autorizo receber comunicações do Divã PFA pelo WhatsApp e e-mail.</label>
       <label class="pfa-signup-consent"><input name="emailMarketing" type="checkbox"> Autorizo receber por e-mail o boletim semanal da PFA e ofertas de materiais. Posso retirar a autorização na página Conta a qualquer momento.</label>
       <button type="submit" class="btn primary">Enviar inscrição</button>
     </form>
+    <p id="pfaSignupError" role="status" hidden></p>
     <button type="button" class="pfa-welcome-skip" id="pfaWelcomeSkip">Continuar sem inscrição</button>
   </div>
 </div>
@@ -1030,6 +1045,30 @@ render();
 (function(){
  const PROFILE='pfa_diva_profile_v1',SEEN='pfa_diva_signup_invite_seen_v2';
  const modal=document.getElementById('pfaWelcome');
+ const campaignLink=new URLSearchParams(location.search).get('campanha')==='instagram-b';
+ const welcomeForm=document.getElementById('pfaWelcomeForm');
+ const signupError=document.getElementById('pfaSignupError');
+ const skip=document.getElementById('pfaWelcomeSkip');
+ function openCampaignLesson(){
+  const course=catalog.modules.find(m=>m.lessons?.some(l=>videoId(l.video)==='apWUhqcETCc'));
+  const lesson=course?.lessons.find(l=>videoId(l.video)==='apWUhqcETCc');
+  if(lesson)navigate('lesson',course.id,lesson.id);
+  else window.location.assign('https://www.youtube.com/watch?v=apWUhqcETCc');
+ }
+ function showCampaign(){
+  const intro=document.getElementById('pfaCampaignIntro');
+  const signup=document.getElementById('pfaSignupIntro');
+  intro.hidden=false;signup.hidden=true;welcomeForm.hidden=true;
+  modal.setAttribute('aria-labelledby','pfaCampaignTitle');
+  skip.textContent='Assistir sem inscrição';modal.hidden=false;
+  document.getElementById('pfaCampaignSignup').addEventListener('click',()=>{
+   intro.hidden=true;signup.hidden=false;welcomeForm.hidden=false;
+   document.getElementById('pfaWelcomeTitle').textContent='Inscrição para a aula';
+   signup.querySelector('p').textContent='Preencha seus dados para abrir a aula “Por que é tão difícil nos perdoar?”.';
+   welcomeForm.querySelector('[type=submit]').textContent='Concluir inscrição e assistir';
+   modal.setAttribute('aria-labelledby','pfaWelcomeTitle');welcomeForm.elements.name.focus();
+  });
+ }
  async function request(action,body){
   const resp=await fetch('/api/pfa?action='+encodeURIComponent(action),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},credentials:'same-origin',body:body?JSON.stringify(body):undefined,cache:'no-store'});
   let result={};try{result=await resp.json()}catch(e){}
@@ -1037,10 +1076,15 @@ render();
   return result;
  }
  function values(form){const data=new FormData(form);return {name:String(data.get('name')||'').trim(),phone:String(data.get('phone')||'').trim(),email:String(data.get('email')||'').trim(),consent:data.has('consent'),emailMarketing:data.has('emailMarketing')};}
- async function save(form){
+ async function save(form,source){
   const record=values(form);
+  if(source)record.signupSource=source;
   let delivered=false;
-  try{await request('signup',record);delivered=true;refreshStudentCount();}catch(err){delivered=false;}
+  try{
+   const receipt=await request('signup',record);
+   if(receipt.ok!==true)throw new Error('O cadastro não foi confirmado');
+   delivered=true;refreshStudentCount();
+  }catch(err){if(source)throw err;}
   if(delivered){try{localStorage.setItem(PROFILE,JSON.stringify({...record,savedAt:new Date().toISOString(),sent:true}));}catch(e){}}
   else{
     if(!confirm('O cadastro online ainda não está disponível. Deseja salvar seus dados somente neste aparelho?'))return null;
@@ -1050,12 +1094,20 @@ render();
   return delivered;
  }
  function close(){modal.hidden=true;try{localStorage.setItem(SEEN,'1')}catch(e){}}
- document.getElementById('pfaWelcomeForm').addEventListener('submit',async e=>{
+ welcomeForm.addEventListener('submit',async e=>{
   e.preventDefault();const btn=e.currentTarget.querySelector('[type=submit]');btn.disabled=true;
-  try{const result=await save(e.currentTarget);if(result!==null){close();alert(result?'Inscrição recebida!':'Dados salvos somente no seu aparelho.');}}
+  signupError.hidden=true;
+  try{
+   const result=await save(welcomeForm,campaignLink?'instagram-b':null);
+   if(result!==null){
+    close();
+    if(campaignLink){openCampaignLesson();notify('Inscrição recebida!');}
+    else alert(result?'Inscrição recebida!':'Dados salvos somente no seu aparelho.');
+   }
+  }catch(err){signupError.textContent=err.message+'. Você pode tentar novamente ou assistir sem inscrição.';signupError.hidden=false;}
   finally{btn.disabled=false;}
  });
- document.getElementById('pfaWelcomeSkip').addEventListener('click',close);
+ skip.addEventListener('click',()=>{close();if(campaignLink)openCampaignLesson();});
  document.addEventListener('submit',async e=>{
   if(e.target.id!=='pfaAccountForm')return;
   e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
@@ -1094,10 +1146,11 @@ render();
     if(offset!==null)root.textContent='Carregando inscritos: '+students.length+' de '+(listing.total||'...');
    }while(offset!==null);
    students.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base'})||String(a.email||'').localeCompare(String(b.email||'')));
-   root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Central de relacionamento</h3><button type="button" class="btn outline" id="pfaStudioLogout">Sair do Estúdio</button></div><p id="pfaStudioCount"></p><div class="pfa-signup-form"><label>Pesquisar inscritos<input id="pfaStudioSearch" placeholder="Nome, WhatsApp ou e-mail"></label><label>Filtrar<select id="pfaStudioFilter"><option value="all">Todos os inscritos</option><option value="notice">Autorizaram avisos</option><option value="email">Autorizaram ofertas por e-mail</option><option value="bulletin">Autorizaram boletim informativo</option><option value="none">Sem autorização para avisos</option></select></label></div><div style="margin:16px 0;display:grid;gap:8px"><button type="button" class="btn primary" id="pfaMailRecipients">Copiar destinatários (Cco)</button><p id="pfaMailStatus" aria-live="polite"></p></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0"><label>Por página <select id="pfaStudioPageSize"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label><span id="pfaStudioRange" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr><th style="padding:8px">Nome (A–Z)</th><th style="padding:8px">WhatsApp</th><th style="padding:8px">E-mail</th><th style="padding:8px">Avisos</th></tr></thead><tbody id="pfaStudioRows"></tbody></table></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0"><button class="btn outline" type="button" id="pfaStudioPrev">Anterior</button><span id="pfaStudioPage"></span><button class="btn outline" type="button" id="pfaStudioNext">Próxima</button></div><dialog id="pfaStudentDialog" style="width:min(92vw,520px);max-height:85vh;overflow:auto;border:1px solid #dde8e2;border-radius:16px;padding:20px;color:#17383c;background:#fffdf7"><div id="pfaStudentDetails"></div><button class="btn outline" type="button" id="pfaStudentClose" style="margin-top:16px">Fechar ficha</button></dialog><p style="font-size:12px">Dados pessoais: mantenha esta lista privada. Autorizações antigas para avisos não equivalem a autorização específica para ofertas.</p>';
+   root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Central de relacionamento</h3><button type="button" class="btn outline" id="pfaStudioLogout">Sair do Estúdio</button></div><p id="pfaStudioCount"></p><p id="pfaCampaignCount"></p><div class="pfa-signup-form"><label>Pesquisar inscritos<input id="pfaStudioSearch" placeholder="Nome, WhatsApp ou e-mail"></label><label>Filtrar<select id="pfaStudioFilter"><option value="all">Todos os inscritos</option><option value="notice">Autorizaram avisos</option><option value="email">Autorizaram ofertas por e-mail</option><option value="bulletin">Autorizaram boletim informativo</option><option value="none">Sem autorização para avisos</option></select></label></div><div style="margin:16px 0;display:grid;gap:8px"><button type="button" class="btn primary" id="pfaMailRecipients">Copiar destinatários (Cco)</button><p id="pfaMailStatus" aria-live="polite"></p></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0"><label>Por página <select id="pfaStudioPageSize"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label><span id="pfaStudioRange" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr><th style="padding:8px">Nome (A–Z)</th><th style="padding:8px">WhatsApp</th><th style="padding:8px">E-mail</th><th style="padding:8px">Avisos</th></tr></thead><tbody id="pfaStudioRows"></tbody></table></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0"><button class="btn outline" type="button" id="pfaStudioPrev">Anterior</button><span id="pfaStudioPage"></span><button class="btn outline" type="button" id="pfaStudioNext">Próxima</button></div><dialog id="pfaStudentDialog" style="width:min(92vw,520px);max-height:85vh;overflow:auto;border:1px solid #dde8e2;border-radius:16px;padding:20px;color:#17383c;background:#fffdf7"><div id="pfaStudentDetails"></div><button class="btn outline" type="button" id="pfaStudentClose" style="margin-top:16px">Fechar ficha</button></dialog><p style="font-size:12px">Dados pessoais: mantenha esta lista privada. Autorizações antigas para avisos não equivalem a autorização específica para ofertas.</p>';
    const el=id=>root.querySelector('#'+id);
    const offers=students.filter(v=>v.emailMarketing===true&&v.email); const bulletin=students.filter(v=>(v.consent===true||v.emailMarketing===true)&&v.email);
    el('pfaStudioCount').textContent='Inscritos encontrados: '+students.length+' | Avisos: '+students.filter(v=>v.consent===true).length+' | Boletim: '+bulletin.length+' | Ofertas: '+offers.length;
+   el('pfaCampaignCount').textContent='Novos inscritos pelo link do anúncio B: '+students.filter(v=>v.signupSource==='instagram-b').length;
    let currentPage=1;
    const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
    function openStudent(item){
@@ -1159,7 +1212,11 @@ render();
  function openStudioFromLink(){if(location.hash==='#estudio'&&typeof navigate==='function')navigate('studio');}
  window.addEventListener('hashchange',openStudioFromLink);
  openStudioFromLink();
- try{const existing=JSON.parse(localStorage.getItem(PROFILE)||'null');if(!localStorage.getItem(SEEN)&&!existing?.sent){setTimeout(()=>{if(location.hash!=='#estudio')modal.hidden=false;},900)}}catch(e){}
+ let existing=null,seen=false;
+ try{existing=JSON.parse(localStorage.getItem(PROFILE)||'null');seen=Boolean(localStorage.getItem(SEEN));}catch(e){}
+ if(campaignLink&&location.hash!=='#estudio'){
+  if(existing?.sent)openCampaignLesson();else showCampaign();
+ }else if(!seen&&!existing?.sent){setTimeout(()=>{if(location.hash!=='#estudio')modal.hidden=false;},900)}
 })();
 </script>
 
