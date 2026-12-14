@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#faf7ee">
+  <meta name="description" content="Converse com Fernando Frascari sobre psicanálise individual on-line. A primeira sessão é gratuita e sem compromisso.">
+  <title>Psicanálise on-line com Fernando Frascari | Divã PFA</title>
+  <link rel="icon" href="/icon.svg">
+  <style>
+    :root{--ink:#13373a;--pine:#135a50;--body:#345454;--gold:#926434;--line:#d3d3bf;--serif:Georgia,'Times New Roman',serif}
+    *{box-sizing:border-box}
+    body{margin:0;color:var(--ink);background:#faf7ee;font:17px/1.55 system-ui,sans-serif}
+    .wrap{width:min(1100px,90%);margin:auto}
+    header,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    header{padding:22px 0;border-bottom:1px solid var(--line)}
+    .mark{display:flex;gap:12px;align-items:center;font:25px/1.15 var(--serif)}
+    .mark span{background:var(--ink);color:#f9dda3;width:43px;height:46px;border-radius:18px 18px 4px 4px;display:grid;place-items:center;font:31px/1 var(--serif)}
+    .signature{font-size:14px;color:var(--body)}
+    main{display:grid;grid-template-columns:1.24fr 1fr;gap:5%;align-items:center;padding:clamp(34px,6.5vh,85px) 0}
+    .room{width:100%;max-width:442px;justify-self:end;display:block}
+    .copy{max-width:555px}
+    p{margin:0}
+    h1,.offer{text-wrap:balance}
+    .by{color:#865828;font-weight:650;font-size:13px;text-transform:uppercase;letter-spacing:.12em}
+    h1{font:normal clamp(45px,5.25vw,75px)/1.025 var(--serif);letter-spacing:-.04em;margin:16px 0 22px}
+    .intro{font-size:18px;color:var(--body);max-width:48ch}
+    .offer{font:normal clamp(23px,2.1vw,29px)/1.23 var(--serif);color:var(--pine);margin:25px 0 18px;max-width:31ch}
+    .contact{display:inline-flex;justify-content:center;align-items:center;gap:12px;min-height:57px;padding:14px 25px;border-radius:11px;background:var(--pine);color:white;text-decoration:none;font-size:17px;font-weight:650}
+    .contact:hover{background:#0d453f}
+    .contact svg{flex:none;width:24px;height:24px}
+    .note,details,footer{font-size:14px;color:#4a6361}
+    .note{margin-top:10px}
+    .measure{margin-top:24px;padding-top:15px;border-top:1px solid var(--line);font-size:14px;color:var(--body);max-width:530px}
+    label{display:flex;align-items:start;gap:10px;cursor:pointer;line-height:1.46}
+    input{flex:none;margin:1px 0 0;width:19px;height:19px;accent-color:var(--pine)}
+    details{margin:7px 0 0 29px}
+    summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;width:fit-content}
+    details p{margin-top:10px}
+    footer{padding:19px 0 26px;border-top:1px solid var(--line)}
+    a{color:var(--pine);text-underline-offset:4px}
+    :focus-visible{outline:3px solid #9c6618;outline-offset:4px}
+    @media(max-width:760px){
+      .wrap{max-width:530px;width:calc(100% - 42px)}
+      header{padding:15px 0}.mark{font-size:22px;gap:9px}.mark span{width:33px;height:36px;font-size:24px}
+      .signature{max-width:145px;font-size:12px;line-height:1.35;text-align:right}
+      main{display:block;position:relative;padding:31px 0 25px}
+      h1{font-size:clamp(35px,9.7vw,50px);margin:12px 0 18px}
+      .by{font-size:11px;letter-spacing:.08em}
+      .intro{font-size:16px;line-height:1.48}
+      .offer{font-size:24px;max-width:26ch;margin:19px 0 17px}
+      .contact{width:100%;font-size:16px;gap:8px;padding:14px 7px}
+      .note{font-size:13px;line-height:1.45}
+      .measure{margin-top:18px}
+      .room{width:min(65%,240px);margin:30px auto 0}
+      footer{justify-content:center;text-align:center;font-size:13px}
+    }
+    @media(max-width:350px){.signature{display:none}.contact{font-size:15px}.wrap{width:calc(100% - 32px)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="mark"><span aria-hidden="true">P</span>Divã PFA</div>
+      <div class="signature">Psicanálise da Formação Afetiva</div>
+    </header>
+    <main>
+      <div class="copy">
+        <p class="by">Fernando Frascari · Psicanalista</p>
+        <h1>Psicanálise <span style="white-space:nowrap">individual on-line</span></h1>
+        <p class="intro">Você pode me contar o que fez você procurar a psicanálise, conhecer minha forma de trabalhar e decidir com calma se deseja continuar.</p>
+        <p class="offer">A primeira sessão é gratuita e sem compromisso.</p>
+        <a class="contact" id="contact" href="https://wa.me/5511978231054?text=Ol%C3%A1%2C%20Fernando!%20Gostaria%20de%20saber%20como%20funciona%20a%20primeira%20sess%C3%A3o%20e%20quais%20s%C3%A3o%20os%20hor%C3%A1rios%20dispon%C3%ADveis." target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.9 17.2A9.7 9.7 0 1 1 7 20.3L2 22Z" stroke="currentColor" stroke-width="1.8"/><path d="M7 6.6q1-.8 1.9-.2l1.3 3q.1.3-1 1.6 1.4 2.4 4 3.6l1.4-1.5 3 1.4q.6.6-.2 1.9-1 1.9-4 .8-4.4-1.6-6.6-5.5-1.8-3.2.2-5.1Z" fill="currentColor"/></svg>
+          Falar comigo pelo WhatsApp
+        </a>
+        <p class="note">Você pode tirar dúvidas e combinar um horário comigo. Não é preciso se cadastrar.</p>
+        <div class="measure" id="measure" hidden>
+          <label><input type="checkbox" id="opt" autocomplete="off"><span>Permito que o Google Ads meça meu clique no botão do WhatsApp. É opcional.</span></label>
+          <details>
+            <summary>Como funciona a medição?</summary>
+            <p>Se você permitir, o Google Ads poderá usar cookies e o identificador do anúncio para associar o clique à campanha. O Google poderá receber dados técnicos da visita, como seu endereço IP e o navegador usado.</p>
+            <p>A página não envia o conteúdo da conversa ao Google. Você pode desmarcar a opção antes de clicar ou seguir direto para o WhatsApp sem permitir a medição.</p>
+            <p><a href="https://policies.google.com/technologies/partner-sites?hl=pt-BR" rel="noopener noreferrer" target="_blank">Como o Google usa esses dados</a></p>
+          </details>
+        </div>
+      </div>
+<svg class="room" aria-hidden="true" viewBox="0 0 420 520" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="arch"><path d="M0 520V210a210 210 0 0 1 420 0v310Z"/></clipPath>
+    <linearGradient id="plaster" x2="1" y2="1"><stop stop-color="#e7d8b9"/><stop offset="1" stop-color="#bf9672"/></linearGradient>
+    <linearGradient id="light" x2="0.9" y2="1"><stop stop-color="#fdf2d6"/><stop offset="1" stop-color="#f7d08d"/></linearGradient>
+    <linearGradient id="velvet" x2=".84" y2=".94"><stop stop-color="#448074"/><stop offset=".7" stop-color="#185253"/><stop offset="1" stop-color="#0b373e"/></linearGradient>
+    <path id="leaf" d="M0 0Q-1-41 43-56Q43-11 0 0" fill="currentColor"/>
+    <pattern id="weave" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M1 2l2 2M4 0l2 2" stroke="#d8b378" stroke-width="1.5"/></pattern>
+  </defs>
+  <g clip-path="url(#arch)">
+    <path fill="url(#plaster)" d="M0 0h420v520H0z"/>
+    <path fill="url(#light)" d="M55 0h219v310H55z"/>
+    <circle cx="180" cy="126" r="48" fill="#fff9dd"/>
+    <path fill="#d1bc88" d="M55 229q55-44 99-44t120-55v180H55z"/>
+    <path fill="#9da389" d="M55 174q46 0 81 36t138 10v90H55z"/>
+    <path fill="#728b7a" d="M55 249q54 8 121 1t98-57v117H55z"/>
+    <path fill="none" stroke="#f7e8c8" stroke-width="8" d="M55 0v310h219V0M160 0v310M55 170h219"/>
+    <path d="M40 307h250v11H40z" fill="#fff3d4"/>
+    <path d="M290 318l130 68v62L40 318z" fill="#f3d89d" opacity=".78"/>
+    <path d="M0 430h420v90H0z" fill="#ae805e"/>
+    <path d="M0 461l201-31h131L0 513M226 520l194-69v69" fill="#dbac76"/>
+    <ellipse cx="185" cy="506" rx="246" ry="57" fill="#e5ca98"/>
+    <ellipse cx="181" cy="495" rx="173" ry="23" fill="#674630" opacity=".28"/>
+    <g stroke="#465540" fill="none" stroke-width="3">
+      <path d="M360 350q-44-130 14-220M348 270q-2-33-50-72M346 284q12-47 57-76M343 212l-37-76M345 198l46-39"/>
+    </g>
+    <g color="#435c46">
+      <use href="#leaf" transform="translate(363 154) rotate(-15)"/><use href="#leaf" transform="translate(347 198) rotate(-74)"/>
+      <use href="#leaf" transform="translate(372 175) rotate(22)"/><use href="#leaf" transform="translate(331 233) rotate(-101)"/>
+      <use href="#leaf" transform="translate(368 242) rotate(35)"/><use href="#leaf" transform="translate(347 300) rotate(-91)"/>
+      <use href="#leaf" transform="translate(349 280) rotate(75)"/>
+    </g>
+    <g color="#758054">
+      <use href="#leaf" transform="translate(315 155) rotate(-52)"/><use href="#leaf" transform="translate(344 212) rotate(27)"/>
+      <use href="#leaf" transform="translate(359 255) rotate(-28) scale(.82)"/><use href="#leaf" transform="translate(308 207) rotate(-80) scale(.83)"/>
+    </g>
+    <path d="M330 305h53l-5 31q40 50 5 100h-56q-37-50 8-100Z" fill="#985137"/>
+    <path d="M333 309h16l-1 28q-22 51-3 99h-18q-37-50 8-100Z" fill="#bd7650"/>
+    <path d="M63 418l-3 65h10l12-55m166 0 11 55h10l-3-67" fill="#563725"/>
+    <path d="M51 393 30 268q-10-51 41-57l91-9q51-4 59 46l18 103-18 53Z" fill="#11393b"/>
+    <path d="M74 388 46 251q-5-32 30-35l93-9q40-3 49 39l18 96Z" fill="url(#velvet)"/>
+    <path d="M221 360q33-82 73-54 19 17-10 115l-55 20Z" fill="#113b3d"/>
+    <path d="M50 394q0-38 47-39h120q28 0 31 30l-2 64H68Z" fill="#133e41"/>
+    <path d="M62 379q22-40 59-40h98q21 0 28 34l-24 30H75Z" fill="#42786c"/>
+    <path d="M60 394q13-11 28-11h153v37H60Z" fill="#265c54"/>
+    <path d="M220 431q-3-76 17-99 21-26 43-17 21 6 16 33l-15 78q-4 23-28 23h-39Z" fill="url(#velvet)"/>
+    <path d="M31 343q1-23 28-26 25-3 33 25l15 106H64q-20 0-23-26Z" fill="url(#velvet)"/>
+    <path d="M121 286q45 17 90-2-9 36 10 68-42 15-90 7 2-34-10-73" fill="#cf9147"/>
+    <path d="M121 286q45 17 90-2-9 36 10 68-42 15-90 7 2-34-10-73" fill="url(#weave)"/>
+    <path d="M233 399v-46q2-26 19-31M52 327q24-12 31 25l11 75" fill="none" stroke="#739981" stroke-width="2.5"/>
+    <path d="M324 396l-12 93m60-93 15 93M354 394l-2 60" stroke="#583c2d" stroke-width="8"/>
+    <ellipse cx="347" cy="391" rx="64" ry="13" fill="#79432d"/><ellipse cx="347" cy="385" rx="64" ry="10" fill="#ddab6e"/>
+    <path d="M316 360h48l-7 25h-34Z" fill="#fff3db"/><path d="M360 364q23-2 2 13" fill="none" stroke="#fff3db" stroke-width="4"/>
+  </g>
+</svg>
+    </main>
+    <footer>
+      <span>Fernando Frascari · Divã PFA</span>
+      <a href="/" rel="noreferrer">Conhecer o curso gratuito do Divã PFA</a>
+    </footer>
+  </div>
+  <script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const fromAd = params.get('utm_source') === 'google' && params.get('utm_medium') === 'cpc'
+      && params.get('utm_campaign') === 'pfa_atendimento';
+    if (!fromAd) return;
+
+    const contact = document.getElementById('contact');
+    const opt = document.getElementById('opt');
+    const message = 'Olá, Fernando! Vi seu anúncio no Google e gostaria de saber como funciona a primeira sessão e quais são os horários disponíveis.';
+    contact.href = 'https://wa.me/5511978231054?text=' + encodeURIComponent(message);
+    opt.checked = false;
+    document.getElementById('measure').hidden = false;
+
+    const account = 'AW-16528897000';
+    const destination = account + '/GQY5CJ67wskdEOjny8k9';
+    let started = false;
+    let recorded = false;
+    function gtag() { window.dataLayer.push(arguments); }
+    function consent(allowed) {
+      const state = allowed ? 'granted' : 'denied';
+      return {ad_storage: state, ad_user_data: state, ad_personalization: 'denied', analytics_storage: 'denied'};
+    }
+    opt.addEventListener('change', () => {
+      if (started) {
+        gtag('consent', 'update', consent(opt.checked));
+        return;
+      }
+      if (!opt.checked) return;
+      started = true;
+      window.dataLayer = window.dataLayer || [];
+      gtag('consent', 'default', consent(false));
+      gtag('consent', 'update', consent(true));
+      gtag('js', new Date());
+      gtag('set', 'ads_data_redaction', true);
+      gtag('config', account, {
+        send_page_view: false,
+        allow_ad_personalization_signals: false,
+        allow_google_signals: false,
+        allow_enhanced_conversions: false
+      });
+      const js = document.createElement('script');
+      js.async = true;
+      js.src = 'https://www.googletagmanager.com/gtag/js?id=' + account;
+      document.head.appendChild(js);
+    });
+    // O link funciona mesmo com o script bloqueado. O clique não equivale a uma venda.
+    contact.addEventListener('click', (event) => {
+      if (!event.isTrusted || event.defaultPrevented || !started || !opt.checked || recorded) return;
+      recorded = true;
+      gtag('event', 'conversion', {send_to: destination, value: 0, currency: 'BRL'});
+    });
+  })();
+  </script>
+</body>
+</html>

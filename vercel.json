@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "utm_source",
+          "value": "google"
+        },
+        {
+          "type": "query",
+          "key": "utm_medium",
+          "value": "cpc"
+        },
+        {
+          "type": "query",
+          "key": "utm_campaign",
+          "value": "pfa_atendimento"
+        }
+      ],
+      "destination": "/atendimento.html",
+      "permanent": false
+    }
+  ]
+}
