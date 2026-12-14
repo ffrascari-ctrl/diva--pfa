@@ -14,6 +14,8 @@ async function redis(command){
   if(json.error)throw new Error('Falha no banco de dados');
   return json.result;
 }
+// A lista de entregas é independente das autorizações e das inscrições.
+const pausedKey='pfa:mail:paused';
 const cookieName='pfa_admin_session';
 const sign=(payload)=>crypto.createHmac('sha256',process.env.PFA_SESSION_SECRET).update(payload).digest('base64url');
 function authenticated(req){
@@ -77,9 +79,11 @@ export default async function handler(req,res){
    const b=bodyFrom(req);
    const name=String(b.name||'').trim(),phone=String(b.phone||'').trim(),email=String(b.email||'').trim().toLowerCase();
    if(name.length<2||name.length>100||!/^\+?[0-9 ()-]{8,22}$/.test(phone)||email.length>160||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail(res,400,'Confira nome, WhatsApp e e-mail');
+   if(typeof b.emailConfirmation!=='string'||b.emailConfirmation.trim().toLowerCase()!==email)return fail(res,400,'Os e-mails não coincidem. Confira os dois campos.');
    if(typeof b.consent!=='boolean')return fail(res,400,'Consentimento inválido');
    const id=crypto.createHmac('sha256',process.env.PFA_SESSION_SECRET).update(email).digest('hex');
    const existing=await redis(['GET','pfa:student:'+id]);
+   if(!existing&&email.endsWith('@gmail.com.br'))return fail(res,400,'O domínio gmail.com.br não recebe mensagens. Confira seu e-mail.');
    const createdAt=existing?JSON.parse(existing).createdAt:new Date().toISOString();
    const previous=existing?JSON.parse(existing):{};
    if(b.emailMarketing!==undefined&&typeof b.emailMarketing!=='boolean')return fail(res,400,'Consentimento de e-mail inválido');
@@ -90,13 +94,28 @@ export default async function handler(req,res){
    return res.status(200).json({ok:true,message:'Inscrição recebida'});
   }
   if(!authenticated(req))return fail(res,401,'Acesso exclusivo do administrador');
+  if(action==='emailDelivery'&&req.method==='POST'){
+   const {id,paused}=bodyFrom(req);
+   if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)||typeof paused!=='boolean')return fail(res,400,'Dados de envio inválidos');
+   if(!await redis(['EXISTS','pfa:student:'+id]))return fail(res,404,'Inscrição não encontrada');
+   await redis([paused?'SADD':'SREM',pausedKey,id]);
+   return res.status(200).json({ok:true,paused});
+  }
   if(req.method==='GET'&&action==='students'){
    const offset=Math.max(0,Math.floor(Number(req.query.offset)||0));
    const count=Number(await redis(['ZCARD','pfa:students']));
    const ids=await redis(['ZREVRANGE','pfa:students',offset,offset+499]);
    if(!ids?.length)return res.status(200).json({ok:true,students:[],total:count,nextOffset:null});
-   const values=await redis(['MGET',...ids.map(id=>'pfa:student:'+id)]);
-   return res.status(200).json({ok:true,students:values.filter(Boolean).map(v=>JSON.parse(v)),total:count,nextOffset:offset+ids.length<count?offset+ids.length:null});
+   const [values,pausedIds]=await Promise.all([
+    redis(['MGET',...ids.map(id=>'pfa:student:'+id)]),
+    redis(['SMEMBERS',pausedKey])
+   ]);
+   const paused=new Set(pausedIds);
+   const students=values.filter(Boolean).map(v=>{
+    const student=JSON.parse(v);
+    return {...student,emailPaused:paused.has(student.id)};
+   });
+   return res.status(200).json({ok:true,students,total:count,nextOffset:offset+ids.length<count?offset+ids.length:null});
   }
   if(action==='delete'){
    const {id}=bodyFrom(req);

@@ -740,6 +740,7 @@ function accountView(){
     <label>Nome<input name="name" maxlength="100" autocomplete="name" value="${escapeHtml(info.name||'')}" required></label>
     <label>WhatsApp<input name="phone" type="tel" maxlength="22" autocomplete="tel" value="${escapeHtml(info.phone||'')}" required></label>
     <label>E-mail<input name="email" type="email" maxlength="160" autocomplete="email" value="${escapeHtml(info.email||'')}" required></label>
+    <label ${info.email?'hidden':''}>Confirme seu e-mail<input name="emailConfirmation" type="email" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Digite novamente o e-mail" ${info.email?'':'required'}></label>
     <label class="pfa-signup-consent"><input name="consent" type="checkbox" ${info.consent?'checked':''}> Desejo receber mensagens e avisos da PFA pelo WhatsApp e e-mail quando o cadastro estiver disponível.</label>
     <label class="pfa-signup-consent"><input name="emailMarketing" type="checkbox" ${info.emailMarketing?'checked':''}> Autorizo receber por e-mail o boletim semanal da PFA e ofertas de materiais. Posso retirar a autorização nesta página a qualquer momento.</label>
     <button class="btn primary" type="submit">Salvar meus dados</button>
@@ -996,6 +997,7 @@ render();
 /* Cadastro opcional e navegação pública */
 .menu #pfaInstallMenu{display:none!important}
 
+.pfa-signup-form label[hidden]{display:none!important}
 .pfa-signup-form{display:grid;gap:12px;margin-top:14px}
 .pfa-signup-form label{display:grid;gap:5px;font-size:13px;color:#314a4b;font-weight:600}
 .pfa-signup-form input:not([type=checkbox]){width:100%;min-width:0;background:#fff;border:1px solid #cddbd5;border-radius:11px;padding:12px;font:inherit;color:#17383c}
@@ -1013,12 +1015,12 @@ render();
 <div class="pfa-welcome" id="pfaWelcome" role="dialog" aria-modal="true" aria-labelledby="pfaWelcomeTitle" hidden>
   <div class="pfa-welcome-card">
     <h2 id="pfaWelcomeTitle">Bem-vindo ao Divã PFA</h2>
-    <p>Curso gratuito de Psicanálise da Formação Afetiva. Você pode registrar seus dados e, se desejar, receber avisos quando o sistema de inscrições estiver disponível.</p>
-    <p class="pfa-welcome-note"><strong>Importante:</strong> a inscrição será enviada à equipe somente quando o cadastro seguro estiver ativo. Caso contrário, você poderá prosseguir gratuitamente.</p>
+    <p>Inscreva-se para receber novidades do curso gratuito de Psicanálise da Formação Afetiva ou continue sem inscrição.</p>
     <form class="pfa-signup-form" id="pfaWelcomeForm">
       <label>Nome<input name="name" maxlength="100" autocomplete="name" required></label>
       <label>WhatsApp<input name="phone" type="tel" maxlength="22" autocomplete="tel" required></label>
       <label>E-mail<input name="email" type="email" maxlength="160" autocomplete="email" required></label>
+      <label>Confirme seu e-mail<input name="emailConfirmation" type="email" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Digite novamente o e-mail" required></label>
       <label class="pfa-signup-consent"><input name="consent" type="checkbox"> Autorizo receber comunicações do Divã PFA pelo WhatsApp e e-mail, quando esse serviço for disponibilizado.</label>
       <label class="pfa-signup-consent"><input name="emailMarketing" type="checkbox"> Autorizo receber por e-mail o boletim semanal da PFA e ofertas de materiais. Posso retirar a autorização na página Conta a qualquer momento.</label>
       <button type="submit" class="btn primary">Enviar inscrição</button>
@@ -1033,14 +1035,36 @@ render();
  async function request(action,body){
   const resp=await fetch('/api/pfa?action='+encodeURIComponent(action),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},credentials:'same-origin',body:body?JSON.stringify(body):undefined,cache:'no-store'});
   let result={};try{result=await resp.json()}catch(e){}
-  if(!resp.ok)throw new Error(result.error||'Serviço indisponível');
+  if(!resp.ok){const error=new Error(result.error||'Serviço indisponível');error.status=resp.status;throw error;}
   return result;
  }
  function values(form){const data=new FormData(form);return {name:String(data.get('name')||'').trim(),phone:String(data.get('phone')||'').trim(),email:String(data.get('email')||'').trim(),consent:data.has('consent'),emailMarketing:data.has('emailMarketing')};}
+ function checkEmail(form){
+  const first=form.elements.email,again=form.elements.emailConfirmation;
+  const email=first.value.trim().toLowerCase();
+  const unchanged=form.id==='pfaAccountForm'&&email&&email===first.defaultValue.trim().toLowerCase();
+  again.required=!unchanged;
+  again.closest('label').hidden=!!unchanged;
+  if(unchanged)again.value='';
+  const invalid=!unchanged&&email.endsWith('@gmail.com.br')?'O domínio gmail.com.br não recebe mensagens. Confira o endereço.':
+    email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?'Confira o endereço completo, incluindo o domínio.':'';
+  first.setCustomValidity(invalid);
+  again.setCustomValidity(!unchanged&&again.value&&email!==again.value.trim().toLowerCase()?'Os e-mails não coincidem. Confira os dois campos.':'');
+  return unchanged?first.value.trim():again.value.trim();
+ }
+ document.addEventListener('input',event=>{
+  const field=event.target,form=field.form;
+  if(form&&['pfaWelcomeForm','pfaAccountForm'].includes(form.id)&&['email','emailConfirmation'].includes(field.name))checkEmail(form);
+ });
  async function save(form){
+  const emailConfirmation=checkEmail(form);
+  if(!form.reportValidity())return null;
   const record=values(form);
   let delivered=false;
-  try{await request('signup',record);delivered=true;refreshStudentCount();}catch(err){delivered=false;}
+  try{await request('signup',{...record,emailConfirmation});delivered=true;refreshStudentCount();}catch(err){
+   if(err.status>=400&&err.status<500){alert(err.message);return null;}
+   delivered=false;
+  }
   if(delivered){try{localStorage.setItem(PROFILE,JSON.stringify({...record,savedAt:new Date().toISOString(),sent:true}));}catch(e){}}
   else{
     if(!confirm('O cadastro online ainda não está disponível. Deseja salvar seus dados somente neste aparelho?'))return null;
@@ -1083,6 +1107,7 @@ render();
     });
     return;
    }
+   async function readStudents(){
    const students=[],seenStudents=new Set();let offset=0;
    do{
     if(!root.isConnected)return;
@@ -1091,32 +1116,62 @@ render();
     const listing=await resp.json();
     for(const item of listing.students||[]){if(!seenStudents.has(item.id)){seenStudents.add(item.id);students.push(item);}}
     offset=Number.isInteger(listing.nextOffset)&&listing.nextOffset>offset?listing.nextOffset:null;
-    if(offset!==null)root.textContent='Carregando inscritos: '+students.length+' de '+(listing.total||'...');
+    if(offset!==null&&!root.querySelector('#pfaStudioRows'))root.textContent='Carregando inscritos: '+students.length+' de '+(listing.total||'...');
    }while(offset!==null);
    students.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base'})||String(a.email||'').localeCompare(String(b.email||'')));
-   root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Central de relacionamento</h3><button type="button" class="btn outline" id="pfaStudioLogout">Sair do Estúdio</button></div><p id="pfaStudioCount"></p><div class="pfa-signup-form"><label>Pesquisar inscritos<input id="pfaStudioSearch" placeholder="Nome, WhatsApp ou e-mail"></label><label>Filtrar<select id="pfaStudioFilter"><option value="all">Todos os inscritos</option><option value="notice">Autorizaram avisos</option><option value="email">Autorizaram ofertas por e-mail</option><option value="bulletin">Autorizaram boletim informativo</option><option value="none">Sem autorização para avisos</option></select></label></div><div style="margin:16px 0;display:grid;gap:8px"><button type="button" class="btn primary" id="pfaMailRecipients">Copiar destinatários (Cco)</button><p id="pfaMailStatus" aria-live="polite"></p></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0"><label>Por página <select id="pfaStudioPageSize"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label><span id="pfaStudioRange" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr><th style="padding:8px">Nome (A–Z)</th><th style="padding:8px">WhatsApp</th><th style="padding:8px">E-mail</th><th style="padding:8px">Avisos</th></tr></thead><tbody id="pfaStudioRows"></tbody></table></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0"><button class="btn outline" type="button" id="pfaStudioPrev">Anterior</button><span id="pfaStudioPage"></span><button class="btn outline" type="button" id="pfaStudioNext">Próxima</button></div><dialog id="pfaStudentDialog" style="width:min(92vw,520px);max-height:85vh;overflow:auto;border:1px solid #dde8e2;border-radius:16px;padding:20px;color:#17383c;background:#fffdf7"><div id="pfaStudentDetails"></div><button class="btn outline" type="button" id="pfaStudentClose" style="margin-top:16px">Fechar ficha</button></dialog><p style="font-size:12px">Dados pessoais: mantenha esta lista privada. Autorizações antigas para avisos não equivalem a autorização específica para ofertas.</p>';
+   return students;
+   }
+   let students=await readStudents();
+   if(!students||!root.isConnected)return;
+   root.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3>Central de relacionamento</h3><button type="button" class="btn outline" id="pfaStudioLogout">Sair do Estúdio</button></div><p id="pfaStudioCount"></p><div class="pfa-signup-form"><label>Pesquisar inscritos<input id="pfaStudioSearch" placeholder="Nome, WhatsApp ou e-mail"></label><label>Filtrar<select id="pfaStudioFilter"><option value="all">Todos os inscritos</option><option value="notice">Autorizaram avisos</option><option value="email">Autorizaram ofertas por e-mail</option><option value="bulletin">Autorizaram boletim informativo</option><option value="none">Sem autorização para avisos</option><option value="paused">E-mails pausados</option></select></label></div><div style="margin:16px 0;display:grid;gap:8px"><button type="button" class="btn primary" id="pfaMailRecipients">Copiar destinatários (Cco)</button><p id="pfaMailStatus" aria-live="polite"></p></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0"><label>Por página <select id="pfaStudioPageSize"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label><span id="pfaStudioRange" aria-live="polite"></span></div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:left"><thead><tr><th style="padding:8px">Nome (A–Z)</th><th style="padding:8px">WhatsApp</th><th style="padding:8px">E-mail</th><th style="padding:8px">Avisos</th></tr></thead><tbody id="pfaStudioRows"></tbody></table></div><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0"><button class="btn outline" type="button" id="pfaStudioPrev">Anterior</button><span id="pfaStudioPage"></span><button class="btn outline" type="button" id="pfaStudioNext">Próxima</button></div><dialog id="pfaStudentDialog" style="width:min(92vw,520px);max-height:85vh;overflow:auto;border:1px solid #dde8e2;border-radius:16px;padding:20px;color:#17383c;background:#fffdf7"><div id="pfaStudentDetails"></div><button class="btn outline" type="button" id="pfaStudentClose" style="margin-top:16px">Fechar ficha</button></dialog><p style="font-size:12px">Dados pessoais: mantenha esta lista privada. Autorizações antigas para avisos não equivalem a autorização específica para ofertas.</p>';
    const el=id=>root.querySelector('#'+id);
-   const offers=students.filter(v=>v.emailMarketing===true&&v.email); const bulletin=students.filter(v=>(v.consent===true||v.emailMarketing===true)&&v.email);
-   el('pfaStudioCount').textContent='Inscritos encontrados: '+students.length+' | Avisos: '+students.filter(v=>v.consent===true).length+' | Boletim: '+bulletin.length+' | Ofertas: '+offers.length;
+   const canMail=v=>v.emailPaused===false&&/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(v.email||'');
+   const bulletin=v=>canMail(v)&&(v.consent===true||v.emailMarketing===true);
+   const offers=v=>canMail(v)&&v.emailMarketing===true;
+   function showCount(){
+    el('pfaStudioCount').textContent='Inscritos encontrados: '+students.length+' | Avisos: '+students.filter(v=>v.consent===true).length+' | Boletim: '+students.filter(bulletin).length+' | Ofertas: '+students.filter(offers).length+' | E-mails pausados: '+students.filter(v=>v.emailPaused).length;
+   }
    let currentPage=1;
    const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
    function openStudent(item){
     const details=el('pfaStudentDetails');details.replaceChildren();
     const h=document.createElement('h2');h.textContent=item.name||'Inscrito';details.appendChild(h);
-    for(const value of ['WhatsApp: '+(item.phone||'Não informado'),'E-mail: '+(item.email||'Não informado'),'Avisos: '+(item.consent===true?'Sim':'Não'),'Boletim informativo: '+(item.consent===true||item.emailMarketing===true?'Sim':'Não'),'Ofertas: '+(item.emailMarketing===true?'Sim':'Não'),'Inscrição: '+(item.createdAt?new Date(item.createdAt).toLocaleDateString('pt-BR'):'Não informada')]){
+    for(const value of ['WhatsApp: '+(item.phone||'Não informado'),'E-mail: '+(item.email||'Não informado'),'Avisos: '+(item.consent===true?'Sim':'Não'),'Boletim informativo: '+(bulletin(item)?'Sim':'Não'),'Ofertas: '+(offers(item)?'Sim':'Não'),'Inscrição: '+(item.createdAt?new Date(item.createdAt).toLocaleDateString('pt-BR'):'Não informada')]){
      const p=document.createElement('p');p.textContent=value;details.appendChild(p);
     }
     function action(label,url){const a=document.createElement('a');a.className='btn outline';a.style.cssText='display:block;margin:8px 0';a.textContent=label;a.href=url;if(url.startsWith('https:')){a.target='_blank';a.rel='noopener noreferrer';}details.appendChild(a);}
     if(item.consent===true){let phone=String(item.phone||'').replace(/\D/g,'');if(phone.length===10||phone.length===11)phone='55'+phone;if(phone.length>=12&&phone.length<=15)action('Conversar pelo WhatsApp','https://wa.me/'+phone);}
-    if((item.consent===true||item.emailMarketing===true)&&/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(item.email||''))action('Preparar e-mail individual','mailto:'+encodeURIComponent(item.email));
-    const dialog=el('pfaStudentDialog');if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+    if(bulletin(item))action('Preparar e-mail individual','mailto:'+encodeURIComponent(item.email));
+    const info=document.createElement('p');
+    info.setAttribute('role','status');
+    const toggle=document.createElement('button');
+    toggle.type='button';toggle.className='btn outline';
+    function updateDelivery(){
+     info.textContent=item.emailPaused?'E-mails pausados. A inscrição e as autorizações foram mantidas.':'Pausar e-mails mantém a inscrição e as autorizações do aluno.';
+     toggle.textContent=item.emailPaused?'Retomar envios autorizados':'Não enviar e-mails';
+    }
+    updateDelivery();
+    details.append(info,toggle);
+    toggle.addEventListener('click',async()=>{
+     toggle.disabled=true;
+     try{
+      const result=await request('emailDelivery',{id:item.id,paused:!item.emailPaused});
+      item.emailPaused=result.paused;
+      el('pfaMailStatus').textContent='Lista atualizada. Copie os destinatários novamente antes de enviar.';
+      draw();
+      if(toggle.isConnected){openStudent(item);details.querySelector('button')?.focus();}
+     }catch(error){info.textContent='Não foi possível alterar os envios. '+error.message;}
+     finally{toggle.disabled=false;}
+    });
+    const dialog=el('pfaStudentDialog');if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}
    }
    el('pfaStudentClose').addEventListener('click',()=>{const dialog=el('pfaStudentDialog');if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');});
    function draw(){
+    showCount();
     const term=normalize(el('pfaStudioSearch').value.trim()),filter=el('pfaStudioFilter').value,limit=Number(el('pfaStudioPageSize').value)||25;
     const filtered=students.filter(item=>{
      if(term&&![item.name,item.phone,item.email].some(v=>normalize(v).includes(term)))return false;
-     if(filter==='notice'&&item.consent!==true||filter==='email'&&item.emailMarketing!==true||filter==='bulletin'&&!(item.consent===true||item.emailMarketing===true)||filter==='none'&&item.consent===true)return false;
+     if(filter==='notice'&&item.consent!==true||filter==='email'&&!offers(item)||filter==='bulletin'&&!bulletin(item)||filter==='paused'&&!item.emailPaused||filter==='none'&&item.consent===true)return false;
      return true;
     });
     const pages=Math.max(1,Math.ceil(filtered.length/limit));currentPage=Math.max(1,Math.min(currentPage,pages));const begin=(currentPage-1)*limit;
@@ -1124,7 +1179,14 @@ render();
     for(const item of filtered.slice(begin,begin+limit)){
      const tr=document.createElement('tr');tr.style.cursor='pointer';
      const td=cell('');const button=document.createElement('button');button.type='button';button.textContent=item.name||'Sem nome';button.style.cssText='border:0;background:none;color:#235c60;text-align:left;text-decoration:underline;font:inherit;font-weight:600;cursor:pointer;padding:4px 0';td.appendChild(button);tr.appendChild(td);
-     for(const value of [item.phone,item.email,item.consent===true?'Sim':'Não'])tr.appendChild(cell(value));
+     tr.appendChild(cell(item.phone));
+     const emailCell=cell(item.email);
+     if(item.emailPaused){
+      const badge=document.createElement('div');
+      badge.textContent='Envio pausado';badge.style.cssText='font-weight:600;color:#8b4514';
+      emailCell.appendChild(badge);
+     }
+     tr.append(emailCell,cell(item.consent===true?'Sim':'Não'));
      tr.addEventListener('click',()=>openStudent(item));rows.appendChild(tr);
     }
     if(!filtered.length){const tr=document.createElement('tr'),td=cell('Nenhum inscrito encontrado.');td.colSpan=4;tr.appendChild(td);rows.appendChild(tr);}
@@ -1147,10 +1209,19 @@ render();
      else{status.textContent='Selecione e copie manualmente o conteúdo abaixo.';const manual=document.createElement('textarea');manual.value=value;manual.readOnly=true;manual.rows=5;manual.style.width='100%';status.appendChild(manual);manual.focus();manual.select();}
     }
    }
-   el('pfaMailRecipients').addEventListener('click',()=>{
-    const addresses=[...new Set(bulletin.map(v=>String(v.email||'').trim()).filter(v=>/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(v)))];
-    if(!addresses.length){el('pfaMailStatus').textContent='Nenhum destinatário autorizado com e-mail válido.';return;}
-    copyMail(addresses.join(', '),addresses.length+' destinatários autorizados (Cco)');
+   el('pfaMailRecipients').addEventListener('click',async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    el('pfaMailStatus').replaceChildren('Conferindo os destinatários…');
+    try{
+     const fresh=await readStudents();
+     if(!fresh||!root.isConnected)return;
+     students=fresh;draw();
+     const addresses=[...new Set(students.filter(bulletin).map(v=>v.email.trim().toLowerCase()))];
+     if(!addresses.length){el('pfaMailStatus').textContent='Nenhum destinatário autorizado com e-mail disponível.';return;}
+     await copyMail(addresses.join(', '),addresses.length+' destinatários autorizados (Cco)');
+    }catch(err){if(root.isConnected)el('pfaMailStatus').textContent='Não foi possível conferir os envios. Atualize a página e tente novamente.';}
+    finally{button.disabled=false;}
    });
    root.querySelector('#pfaStudioLogout').addEventListener('click',async()=>{try{await request('logout',{});}catch(e){}loadStudio();});
   }catch(err){root.textContent='Estúdio indisponível: '+err.message+'. Configure a senha e o armazenamento seguro no servidor para ativar.';}
