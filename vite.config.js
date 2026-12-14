@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const lesson = {
-  id: 'pfa-video-027',
+const envyLesson = {
+  id: 'pfa-video-028',
   title: 'Inveja e inconsciente',
   summary: 'Como a inveja pode agir sem que a pessoa a reconheça em si.',
   content: '',
@@ -12,6 +12,19 @@ const lesson = {
   pages: [],
   origin: 'aulas-gravadas',
   thumbnail: '/inveja-e-inconsciente.webp',
+}
+
+const shortId = '_YxFBCVyAIA'
+const shortLesson = {
+  id: 'pfa-video-029',
+  title: 'O orgulho de ser vítima',
+  summary: 'Quando o apego ao papel de vítima passa a proteger a imagem que fazemos de nós mesmos? Após a entrevista, Fernando Frascari relaciona essa questão ao conceito de núcleo neurótico na PFA.',
+  content: '',
+  video: `https://www.youtube.com/shorts/${shortId}`,
+  pdf: '',
+  duration: '2min12s',
+  pages: [],
+  origin: 'aulas-gravadas',
 }
 
 export default defineConfig({
@@ -29,9 +42,33 @@ export default defineConfig({
       name: 'aulas-gravadas',
       transformIndexHtml(html) {
         const catalog = 'let catalog=load(STORAGE.course,null);'
-        const addLesson = `CORE_COURSE.modules.find(m=>m.id===VIDEO_MODULE_ID).lessons.push(${JSON.stringify(lesson)});`
+        const addLessons = `CORE_COURSE.modules.find(m=>m.id===VIDEO_MODULE_ID).lessons.push(...${JSON.stringify([envyLesson, shortLesson])});`
+        // As aulas sobre vícios e inveja compartilhavam o código 027 em catálogos antigos.
+        const savedLessons = `
+          const original = [];
+          const seenVideos = new Set();
+          for (const saved of module.lessons) {
+            const vid = videoId(saved.video);
+            if (saved.id === 'pfa-video-027' && vid === 'a77RQd0VQ8k') {
+              saved.id = '${envyLesson.id}';
+            }
+            if ((saved.id === 'pfa-video-027' && vid === '0F6ZgsYbIhw') ||
+                (saved.id === '${envyLesson.id}' && vid === 'a77RQd0VQ8k')) {
+              if (seenVideos.has(vid)) continue;
+              seenVideos.add(vid);
+            }
+            original.push(saved);
+          }`
         return html
-          .replace(catalog, addLesson + '\n' + catalog)
+          .replace('const original=module.lessons;', savedLessons)
+          .replace(catalog, addLessons + '\n' + catalog)
+          .replace('</head>', `<style>
+            .video-lesson-block .video[src$="/${shortId}"] {
+              aspect-ratio: 9 / 16;
+              max-width: clamp(200px, 45vh, 405px);
+              margin-inline: auto;
+            }
+          </style></head>`)
           .replace('thumb=vid?', 'thumb=l.thumbnail?escapeHtml(l.thumbnail):vid?')
       },
     },
