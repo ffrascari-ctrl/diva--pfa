@@ -79,7 +79,6 @@ export default async function handler(req,res){
    const b=bodyFrom(req);
    const name=String(b.name||'').trim(),phone=String(b.phone||'').trim(),email=String(b.email||'').trim().toLowerCase();
    if(name.length<2||name.length>100||!/^\+?[0-9 ()-]{8,22}$/.test(phone)||email.length>160||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail(res,400,'Confira nome, WhatsApp e e-mail');
-   if(typeof b.emailConfirmation!=='string'||b.emailConfirmation.trim().toLowerCase()!==email)return fail(res,400,'Os e-mails não coincidem. Confira os dois campos.');
    if(typeof b.consent!=='boolean')return fail(res,400,'Consentimento inválido');
    const id=crypto.createHmac('sha256',process.env.PFA_SESSION_SECRET).update(email).digest('hex');
    const existing=await redis(['GET','pfa:student:'+id]);
