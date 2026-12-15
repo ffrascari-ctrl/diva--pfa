@@ -776,6 +776,7 @@ function setupPfaIntroVideo(){
   if(audio)audio.textContent='🔊 Som ativado';
   video.play().catch(()=>{});
  });
+ if(!('IntersectionObserver' in window))return;
  pfaIntroObserver=new IntersectionObserver(entries=>{
   for(const entry of entries){
    if(entry.isIntersecting && entry.intersectionRatio>=0.5){
@@ -1017,6 +1018,7 @@ body.pfa-signup-open{overflow:hidden}
 .pfa-welcome-card h2{font:normal 30px/1.1 Georgia,serif;color:#12313d;margin:0 0 10px}
 .pfa-welcome-card p{font-size:13px;line-height:1.5}
 .pfa-welcome-card .btn{width:100%}
+#pfaStudentEntry{background:none;color:#155e56;border:0;padding:6px 0;min-height:40px;text-align:left;font-size:15px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .pfa-welcome-card .pfa-signup-form{grid-template-columns:minmax(0,1fr)}
 .pfa-signup-form input:not([type=checkbox]){font-size:16px}
 .pfa-welcome-card .pfa-signup-form label{min-width:0}
@@ -1035,7 +1037,8 @@ body.pfa-signup-open{overflow:hidden}
 <div class="pfa-welcome" id="pfaWelcome" role="dialog" aria-modal="true" aria-labelledby="pfaWelcomeTitle" hidden>
   <div class="pfa-welcome-card">
     <h2 id="pfaWelcomeTitle" tabindex="-1">Inscrição gratuita no Divã PFA</h2>
-    <p>Curso de Psicanálise da Formação Afetiva. Você pode estudar sem se inscrever.</p>
+    <p>Curso de Psicanálise da Formação Afetiva.</p>
+    <button type="button" id="pfaStudentEntry">Já sou aluno. Entrar</button>
     <form class="pfa-signup-form" id="pfaWelcomeForm" method="post" action="/api/pfa?action=signup">
       <label>Nome<input name="name" maxlength="100" autocomplete="name" required></label>
       <label>WhatsApp com DDD<input name="phone" type="tel" maxlength="32" placeholder="(11) 90000-0000" autocomplete="tel" required></label>
@@ -1136,11 +1139,13 @@ body.pfa-signup-open{overflow:hidden}
  document.getElementById('pfaWelcomeForm').addEventListener('submit',async e=>{
   e.preventDefault();const btn=e.currentTarget.querySelector('[type=submit]');btn.disabled=true;
   const form=e.currentTarget,skip=document.getElementById('pfaWelcomeSkip');
-  skip.disabled=true;
+  const enter=document.getElementById('pfaStudentEntry');
+  enter.disabled=skip.disabled=true;
   try{if(await save(form)){form.reset();close();alert('Inscrição recebida!');}}
-  finally{btn.disabled=false;skip.disabled=false;}
+  finally{btn.disabled=false;enter.disabled=skip.disabled=false;}
  });
  document.getElementById('pfaWelcomeSkip').addEventListener('click',close);
+ document.getElementById('pfaStudentEntry').addEventListener('click',close);
  document.addEventListener('submit',async e=>{
   if(e.target.id!=='pfaAccountForm')return;
   e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
@@ -1304,7 +1309,8 @@ body.pfa-signup-open{overflow:hidden}
  // A preferência de pular vale só para o convite automático, nunca para o botão ou o link.
  let skipped=false;
  try{skipped=localStorage.getItem(SEEN)==='1'}catch(e){}
- if(location.hash!=='#estudio'&&(directSignup()||(!skipped&&typeof load==='function'&&!load(PROFILE,null)?.sent)))openSignup();
+ const enterApp=new URLSearchParams(location.search).get('entrar')==='1';
+ if(location.hash!=='#estudio'&&(directSignup()||(!enterApp&&!skipped&&typeof load==='function'&&!load(PROFILE,null)?.sent)))openSignup();
 })();
 </script>
 
