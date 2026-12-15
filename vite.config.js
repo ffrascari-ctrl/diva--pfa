@@ -1,4 +1,3 @@
-import { lightDirectory } from './acesso-leve.mjs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -31,7 +30,6 @@ const shortLesson = {
 export default defineConfig({
   plugins: [
     react(),
-    lightDirectory([envyLesson, shortLesson]),
     {
       name: 'apresentacao-do-curso-pfa',
       transformIndexHtml(html) {

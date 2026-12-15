@@ -1,6 +1,6 @@
 // O curso e os dados pessoais continuam separados. Somente páginas públicas entram no cache.
-const CACHE='pfa-diva-shell-v2';
-const pages=['/','/leve.html','/inscricao.html'];
+const CACHE='pfa-diva-shell-v3';
+const pages=['/'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
@@ -10,7 +10,7 @@ self.addEventListener('install',event=>{
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
-    await caches.delete('pfa-diva-shell-v1');
+    await Promise.all(['pfa-diva-shell-v1','pfa-diva-shell-v2'].map(key=>caches.delete(key)));
     await self.clients.claim();
   })());
 });

@@ -22,6 +22,16 @@
       ],
       "destination": "/atendimento.html",
       "permanent": false
+    },
+    {
+      "source": "/inscricao.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/leve.html",
+      "destination": "/",
+      "permanent": false
     }
   ]
 }
