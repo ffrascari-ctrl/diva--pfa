@@ -405,7 +405,7 @@ button.brand:focus-visible{outline:2px solid #dfc488;outline-offset:3px;border-r
  </nav>
  <div class="sidebox"><strong>Uma apostila, toda a formação.</strong><p>16 módulos • 89 lições • 215 páginas ilustradas. Seus registros ficam neste navegador. Faça backups regularmente.</p></div>
 </aside>
-<main class="main"><div class="top"><span class="kicker">PFA • Formação integral da pessoa</span><span class="topright">Curso gratuito</span></div><div id="view"></div><footer class="footer">Psicanálise da Formação Afetiva • Fernando Frascari. Material de estudo da apostila enviada pelo autor. Versão para celular, funcionando localmente, sem sincronização de contas.</footer></main>
+<main class="main"><div class="top"><span class="kicker">PFA • Formação integral da pessoa</span><span class="topright">Curso gratuito</span></div><div id="view"><div class="panel"><h2>Curso gratuito de Psicanálise da Formação Afetiva</h2><p>Você pode fazer sua inscrição sem esperar as aulas carregarem.</p><a class="btn primary" href="/inscricao.html">Fazer minha inscrição gratuita</a></div></div><footer class="footer">Psicanálise da Formação Afetiva • Fernando Frascari. Material de estudo da apostila enviada pelo autor. Versão para celular, funcionando localmente, sem sincronização de contas.</footer></main>
 </div>
 <div id="modal" class="modalback hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modalheader"><h2 id="modalTitle"></h2><button id="closeModal" class="btn outline" aria-label="Fechar">× Fechar</button></div><div class="modalbody" id="modalBody"></div></div></div>
 <div class="toast hidden" id="toast" role="status"></div>
@@ -635,7 +635,7 @@ function stats(){return `<div class="stats"><div class="stat"><label>Módulos</l
 function moduleCards(list){if(!list.length)return '<div class="empty">Nenhum módulo corresponde à busca.</div>';return `<div class="card-grid">${list.map(m=>`<article class="course-card" data-module="${escapeHtml(m.id)}" role="button" tabindex="0" aria-label="Abrir módulo ${escapeHtml(m.title)}"><div class="card-main"><span class="card-icon" aria-hidden="true">${m.lessons?.find(l=>l.pages?.length)?.pages?.[0]?`<img src="${PAGE_ASSETS[String(m.lessons.find(l=>l.pages?.length).pages[0])]}" data-pfa-page="${m.lessons.find(l=>l.pages?.length).pages[0]}" alt="" loading="lazy">`:m.id===KIDS_MODULE_ID?`<img src="https://i.ytimg.com/vi/ReS3bEFrHfY/hqdefault.jpg" alt="" loading="lazy">`:escapeHtml(m.icon||'◇')}</span><div class="card-info"><span class="num">MÓDULO ${String(catalog.modules.indexOf(m)+1).padStart(2,'0')}</span><h3>${escapeHtml(m.title)}</h3><p>${escapeHtml(m.description||'')}</p></div><span class="card-chevron" aria-hidden="true">›</span></div><div class="bar"><i style="width:${completion(m)}%"></i></div><div class="card-foot"><span>${(m.id===VIDEO_MODULE_ID||m.id===KIDS_MODULE_ID)?`${lessonCount(m)} vídeo${lessonCount(m)===1?"":"s"}`:`${lessonCount(m)} lições`}</span><span>${m.id===VIDEO_MODULE_ID&&!m.lessons.length?"Aguardando vídeos":`${completion(m)}% concluído`}</span></div></article>`).join('')}</div>`}
 function home(){
  return `<div class="pfa-home-buttons" aria-label="Acessos rápidos">
-  <button class="btn primary" id="pfaOpenSignup" type="button" aria-haspopup="dialog" aria-controls="pfaWelcome">Fazer minha inscrição gratuita</button>
+  <a class="btn primary" id="pfaOpenSignup" href="/inscricao.html" role="button" aria-haspopup="dialog" aria-controls="pfaWelcome">Fazer minha inscrição gratuita</a>
   <button class="btn gold" data-go="catalog" type="button">Ir direto aos estudos →</button>
   <a onclick="return window.confirm('Você deseja realmente entrar em contato com o psicanalista para obter informações sobre o atendimento individual?')" class="btn pfa-intro-whatsapp" href="https://wa.me/5511978231054?text=Ol%C3%A1%2C%20Fernando%21%20Conheci%20o%20Div%C3%A3%20PFA%20e%20gostaria%20de%20saber%20mais%20sobre%20os%20atendimentos." target="_blank" rel="noopener noreferrer">Interessado em atendimento psicanalítico? Clique aqui</a>
   <a class="btn pfa-channel-button" href="https://whatsapp.com/channel/0029VbDXee1FMqrSF0CW9F2I" target="_blank" rel="noopener noreferrer">Acompanhar o canal PFA</a>
@@ -737,13 +737,14 @@ function accountView(){
   const info=load('pfa_diva_profile_v1',null)||{};
   return `<div class="section"><div><span class="kicker">Seu espaço</span><h2>Minha conta</h2><p>O Divã continua gratuito mesmo sem inscrição.</p></div></div>
   <div class="panel"><h3>Meus dados neste aparelho</h3><p>${info.sent===false?'Sua inscrição ficou salva só neste aparelho. Confira os dados e toque em “Enviar inscrição” para concluir.':'Confira os dados e escolha quais mensagens deseja receber.'}</p>
-  <form id="pfaAccountForm" class="pfa-signup-form">
+  <form id="pfaAccountForm" method="post" action="/api/pfa?action=signup" class="pfa-signup-form">
     <label>Nome<input name="name" maxlength="100" autocomplete="name" value="${escapeHtml(info.name||'')}" required></label>
-    <label>WhatsApp<input name="phone" type="tel" maxlength="22" autocomplete="tel" value="${escapeHtml(info.phone||'')}" required></label>
+    <label>WhatsApp com DDD<input name="phone" type="tel" maxlength="32" placeholder="(11) 90000-0000" autocomplete="tel" value="${escapeHtml(info.phone||'')}" required></label>
     <label>E-mail<input name="email" type="email" maxlength="160" autocomplete="email" value="${escapeHtml(info.email||'')}" required></label>
     <label ${info.email?'hidden':''}>Confirme seu e-mail<input name="emailConfirmation" type="email" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Digite novamente o e-mail" ${info.email?'':'required'}></label>
     <label class="pfa-signup-consent"><input name="consent" type="checkbox" ${info.consent?'checked':''}> Quero receber avisos da PFA por WhatsApp e e-mail.</label>
     <label class="pfa-signup-consent"><input name="emailMarketing" type="checkbox" ${info.emailMarketing?'checked':''}> Autorizo receber por e-mail o boletim semanal da PFA e ofertas de materiais. Posso retirar a autorização nesta página a qualquer momento.</label>
+    <div role="alert" tabindex="-1" class="pfa-signup-error"></div>
     <button class="btn primary" type="submit">${info.sent?'Salvar meus dados':'Enviar inscrição'}</button>
     <button class="btn outline" type="button" id="pfaEraseProfile">Apagar meus dados</button>
   </form>
@@ -998,13 +999,15 @@ render();
 /* Cadastro opcional e navegação pública */
 .menu #pfaInstallMenu{display:none!important}
 
+.pfa-signup-error{color:#8d2720;font-size:14px;line-height:1.35}
+.pfa-signup-error:empty{display:none}
 .pfa-signup-form label[hidden]{display:none!important}
 .pfa-signup-form{display:grid;gap:12px;margin-top:14px}
 .pfa-signup-form label{display:grid;gap:5px;font-size:13px;color:#314a4b;font-weight:600}
 .pfa-signup-form input:not([type=checkbox]){width:100%;min-width:0;background:#fff;border:1px solid #cddbd5;border-radius:11px;padding:12px;font:inherit;color:#17383c}
 .pfa-signup-consent{display:flex!important;align-items:flex-start;gap:10px!important;line-height:1.45;font-weight:400!important}
 .pfa-signup-consent input{width:18px;height:18px;flex:none;margin-top:2px}
-.pfa-home-buttons #pfaOpenSignup{grid-column:1/-1;min-height:48px;font-size:16px;background:var(--navy);color:white}
+.pfa-home-buttons #pfaOpenSignup{text-decoration:none;grid-column:1/-1;min-height:48px;font-size:16px;background:var(--navy);color:white}
 .pfa-home-buttons #pfaOpenSignup:hover{background:var(--teal)}
 body.pfa-signup-open{overflow:hidden}
 .pfa-welcome[hidden]{display:none!important}
@@ -1033,13 +1036,14 @@ body.pfa-signup-open{overflow:hidden}
   <div class="pfa-welcome-card">
     <h2 id="pfaWelcomeTitle" tabindex="-1">Inscrição gratuita no Divã PFA</h2>
     <p>Curso de Psicanálise da Formação Afetiva. Você pode estudar sem se inscrever.</p>
-    <form class="pfa-signup-form" id="pfaWelcomeForm">
+    <form class="pfa-signup-form" id="pfaWelcomeForm" method="post" action="/api/pfa?action=signup">
       <label>Nome<input name="name" maxlength="100" autocomplete="name" required></label>
-      <label>WhatsApp<input name="phone" type="tel" maxlength="22" autocomplete="tel" required></label>
+      <label>WhatsApp com DDD<input name="phone" type="tel" maxlength="32" placeholder="(11) 90000-0000" autocomplete="tel" required></label>
       <label>E-mail<input name="email" type="email" maxlength="160" autocomplete="email" required></label>
       <label>Confirme seu e-mail<input name="emailConfirmation" type="email" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Digite novamente o e-mail" required></label>
       <label class="pfa-signup-consent"><input name="consent" type="checkbox"> Quero receber avisos da PFA por WhatsApp e e-mail.</label>
       <label class="pfa-signup-consent"><input name="emailMarketing" type="checkbox"> Quero receber o boletim semanal e ofertas da PFA por e-mail. Posso cancelar a qualquer momento em Conta.</label>
+      <div role="alert" tabindex="-1" class="pfa-signup-error"></div>
       <button type="submit" class="btn primary">Enviar inscrição</button>
     </form>
     <button type="button" class="pfa-welcome-skip" id="pfaWelcomeSkip">Continuar sem inscrição</button>
@@ -1074,25 +1078,34 @@ body.pfa-signup-open{overflow:hidden}
   if(form&&['pfaWelcomeForm','pfaAccountForm'].includes(form.id)&&['email','emailConfirmation'].includes(field.name))checkEmail(form);
  });
  async function save(form){
+  const error=form.querySelector('.pfa-signup-error');
+  error.textContent='';
+  function warn(message,field){
+   error.textContent=message;
+   (field||error).focus();
+   return null;
+  }
   const emailConfirmation=checkEmail(form);
   if(!form.reportValidity())return null;
   const record=values(form);
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),20000);
+  record.phone=record.phone.replace(/[\s.()\u200b-\u200f\u2010-\u2015-]/g,'');
+  if(record.name.length<2)return warn('Digite seu nome com pelo menos duas letras.',form.elements.namedItem('name'));
+  if(!/^\+?[0-9]{8,21}$/.test(record.phone))return warn('Confira seu WhatsApp com o DDD. Exemplo: (11) 90000-0000.',form.elements.phone);
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  const timeout=controller&&setTimeout(()=>controller.abort(),20000);
   const button=form.querySelector('[type=submit]'),label=button.textContent;
   button.textContent='Enviando…';
   try{
-   const result=await request('signup',{...record,emailConfirmation},controller.signal);
+   const result=await request('signup',{...record,emailConfirmation},controller?.signal);
    if(result.ok!==true)throw new Error('Sem confirmação');
   }catch(err){
-   alert(err.status>=400&&err.status<500?err.message:'Não foi possível confirmar a inscrição. Verifique sua conexão e toque em enviar novamente.');
-   return null;
+   return warn(err.status>=400&&err.status<500?err.message:'Não foi possível confirmar a inscrição. Verifique sua conexão e toque em enviar novamente.');
   }finally{
    clearTimeout(timeout);
    button.textContent=label;
   }
   try{localStorage.setItem(PROFILE,JSON.stringify({...record,savedAt:new Date().toISOString(),sent:true}));}catch(e){}
-  refreshStudentCount();
+  if(typeof refreshStudentCount==='function')refreshStudentCount();
   return true;
  }
  const shell=document.querySelector('.shell');
@@ -1117,6 +1130,7 @@ body.pfa-signup-open{overflow:hidden}
   document.getElementById('pfaOpenSignup')?.focus({preventScroll:true});
  }
  document.addEventListener('keydown',e=>{
+  if(e.key===' '&&e.target.id==='pfaOpenSignup'){e.preventDefault();openSignup();}
   if(e.key==='Escape'&&!modal.hidden&&!modal.querySelector('[type=submit]').disabled)close();
  });
  document.getElementById('pfaWelcomeForm').addEventListener('submit',async e=>{
@@ -1141,7 +1155,11 @@ body.pfa-signup-open{overflow:hidden}
   }finally{btn.disabled=false;}
  });
  document.addEventListener('click',e=>{
-  if(e.target.closest('#pfaOpenSignup'))openSignup();
+  if(e.target.closest('#pfaOpenSignup')){
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   openSignup();
+   e.preventDefault();
+  }
   if(e.target.closest('#pfaEraseProfile')){if(confirm('Apagar seus dados deste aparelho?')){localStorage.removeItem(PROFILE);render();}}
   if(e.target.closest('#pfaAccountInstall'))document.getElementById('pfaInstallMenu')?.click();
  });
@@ -1286,7 +1304,7 @@ body.pfa-signup-open{overflow:hidden}
  // A preferência de pular vale só para o convite automático, nunca para o botão ou o link.
  let skipped=false;
  try{skipped=localStorage.getItem(SEEN)==='1'}catch(e){}
- if(location.hash!=='#estudio'&&(directSignup()||(!skipped&&!load(PROFILE,null)?.sent)))openSignup();
+ if(location.hash!=='#estudio'&&(directSignup()||(!skipped&&typeof load==='function'&&!load(PROFILE,null)?.sent)))openSignup();
 })();
 </script>
 
