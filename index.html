@@ -405,7 +405,7 @@ button.brand:focus-visible{outline:2px solid #dfc488;outline-offset:3px;border-r
  </nav>
  <div class="sidebox"><strong>Uma apostila, toda a formação.</strong><p>16 módulos • 89 lições • 215 páginas ilustradas. Seus registros ficam neste navegador. Faça backups regularmente.</p></div>
 </aside>
-<main class="main"><div class="top"><span class="kicker">PFA • Formação integral da pessoa</span><span class="topright">Curso gratuito</span></div><div id="view"><div class="panel"><h2>Curso gratuito de Psicanálise da Formação Afetiva</h2><p>Você pode fazer sua inscrição sem esperar as aulas carregarem.</p><a class="btn primary" href="/inscricao.html">Fazer minha inscrição gratuita</a></div></div><footer class="footer">Psicanálise da Formação Afetiva • Fernando Frascari. Material de estudo da apostila enviada pelo autor. Versão para celular, funcionando localmente, sem sincronização de contas.</footer></main>
+<main class="main"><div class="top"><span class="kicker">PFA • Formação integral da pessoa</span><a class="topright" href="/leve.html" aria-label="Versão leve do curso gratuito">Versão leve</a></div><div id="view"><div class="panel"><h2>Curso gratuito de Psicanálise da Formação Afetiva</h2><p>Se o aplicativo demorar, abra a versão leve.</p><a class="btn primary" href="/leve.html">Abrir aulas agora</a> <a class="btn outline" href="/inscricao.html">Fazer minha inscrição gratuita</a></div></div><footer class="footer">Psicanálise da Formação Afetiva • Fernando Frascari. Material de estudo da apostila enviada pelo autor. Versão para celular, funcionando localmente, sem sincronização de contas.</footer></main>
 </div>
 <div id="modal" class="modalback hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modalheader"><h2 id="modalTitle"></h2><button id="closeModal" class="btn outline" aria-label="Fechar">× Fechar</button></div><div class="modalbody" id="modalBody"></div></div></div>
 <div class="toast hidden" id="toast" role="status"></div>
@@ -648,7 +648,7 @@ function home(){
  </button>
  <p id="pfaStudentCount" style="text-align:center;color:var(--teal);font-weight:600" hidden></p>
  <section class="pfa-feature-art" aria-label="Conheça a Psicanálise da Formação Afetiva">
-  <img src="/Div%C3%A3%20PFA_%20Psican%C3%A1lise%20e%20Forma%C3%A7%C3%A3o%20Afetiva.png" alt="Divã PFA: apresentação de Freud e São Tomás de Aquino, autoconhecimento, formação dos afetos e contato para atendimento on-line" loading="eager" decoding="async">
+  <img src="/capa-diva.webp" alt="Divã PFA: apresentação de Freud e São Tomás de Aquino, autoconhecimento, formação dos afetos e contato para atendimento on-line" width="1672" height="941" loading="lazy" fetchpriority="low" decoding="async">
   <a onclick="return window.confirm('Você deseja realmente entrar em contato com o psicanalista para obter informações sobre o atendimento individual?')" class="pfa-feature-hotspot" href="https://wa.me/5511978231054?text=Ol%C3%A1%2C%20Fernando%21%20Conheci%20o%20Div%C3%A3%20PFA%20e%20gostaria%20de%20saber%20mais%20sobre%20os%20atendimentos%20psicanal%C3%ADticos." target="_blank" rel="noopener noreferrer" aria-label="Clique no WhatsApp da imagem para conversar com Fernando"><span class="sr-only">Falar com Fernando pelo WhatsApp</span></a>
  </section>
  <section class="pfa-video-section" aria-label="Apresentação em vídeo da PFA">
@@ -656,8 +656,8 @@ function home(){
   <h2>A Psicanálise da Formação Afetiva em vídeo</h2>
   <p>Ao chegar a esta seção, o vídeo começa discretamente, sem som. Para ouvir a narração, toque em “Ativar som”.</p>
   <div class="pfa-video-box">
-   <video id="pfaIntroductionVideo" playsinline muted preload="none" controls poster="/Div%C3%A3%20PFA_%20Psican%C3%A1lise%20e%20Forma%C3%A7%C3%A3o%20Afetiva.png">
-    <source src="/pfa-apresentacao-mobile.mp4" type="video/mp4">
+   <video id="pfaIntroductionVideo" playsinline muted preload="none" controls>
+    <source data-src="/pfa-apresentacao-mobile.mp4" type="video/mp4">
     Seu navegador não consegue reproduzir este vídeo.
    </video>
   </div>
@@ -771,16 +771,28 @@ function setupPfaIntroVideo(){
  const video=document.getElementById('pfaIntroductionVideo'),audio=document.getElementById('pfaIntroAudio');
  if(!video)return;
  video.muted=true;
+ // Mantém o vídeo fora da fila de downloads até chegar à seção.
+ const source=video.querySelector('source[data-src]');
+ const loadVideo=()=>{
+  if(!source?.dataset.src)return;
+  video.poster='/capa-diva.webp';
+  source.src=source.dataset.src;
+  delete source.dataset.src;
+  video.load();
+ };
  audio?.addEventListener('click',()=>{
+  loadVideo();
   video.muted=false;video.volume=1;
   if(audio)audio.textContent='🔊 Som ativado';
   video.play().catch(()=>{});
  });
- if(!('IntersectionObserver' in window))return;
+ if(!('IntersectionObserver' in window)){loadVideo();return;}
  pfaIntroObserver=new IntersectionObserver(entries=>{
   for(const entry of entries){
    if(entry.isIntersecting && entry.intersectionRatio>=0.5){
-    if(!video.ended)video.play().catch(()=>{});
+    if(document.body.classList.contains('pfa-signup-open'))continue;
+    loadVideo();
+    if(!video.ended && !navigator.connection?.saveData)video.play().catch(()=>{});
    }else{video.pause();}
   }
  },{threshold:[0,0.5,0.75]});
@@ -926,6 +938,10 @@ document.getElementById('homeBrand').addEventListener('click',()=>navigate('home
 document.getElementById('closeModal').addEventListener('click',closeModal);
 document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal()});
 document.addEventListener('keydown',e=>{if(viewerActive()){if(e.key==='Escape')closeImageViewer();if(e.key==='ArrowRight')changeSlide(1);if(e.key==='ArrowLeft')changeSlide(-1);if(e.key==='+'||e.key==='=')zoomViewer(viewerState.scale*1.4);if(e.key==='-')zoomViewer(viewerState.scale/1.4);return;}if(e.key==='Escape')closeModal();if(state.view==='lesson'&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)&&document.getElementById('modal').classList.contains('hidden')){if(e.key==='ArrowRight')changeSlide(1);if(e.key==='ArrowLeft')changeSlide(-1)}});
+const initialModule=new URLSearchParams(location.search).get('modulo');
+if(initialModule && moduleById(initialModule) && location.hash!=='#estudio'){
+ state.view='module';state.mod=initialModule;
+}
 render();
 </script>
 
@@ -1124,6 +1140,8 @@ body.pfa-signup-open{overflow:hidden}
   modal.hidden=true;
   shell.inert=false;
   document.body.classList.remove('pfa-signup-open');
+  const intro=document.getElementById('pfaIntroductionVideo');
+  if(intro&&typeof pfaIntroObserver!=='undefined'&&pfaIntroObserver){pfaIntroObserver.unobserve(intro);pfaIntroObserver.observe(intro);}
   try{localStorage.setItem(SEEN,'1')}catch(e){}
   if(directSignup()){
    const url=new URL(location.href);
